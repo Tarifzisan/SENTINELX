@@ -65,3 +65,9 @@ def update_incident(case_id: str, change: CaseUpdate):
     with closing(connect()) as db, db:
         cases.update(db, case_id, change.status, change.note)
     return next(i for i in get_incidents() if i["id"] == case_id)
+
+@app.get("/coverage")
+def get_coverage():
+    hits = [a["rule"] for a in get_alerts()]
+    return [{"id": r["mitre"], "technique": r["technique"], "tactic": r["tactic"],
+             "rule": r["name"], "alerts": hits.count(r["name"])} for r in load_rules()]

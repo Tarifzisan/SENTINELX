@@ -53,14 +53,14 @@ function Table({ rows, columns, empty }) {
 }
 
 function App() {
-  const [data, setData] = useState({ incidents: [], alerts: [], events: [] })
+  const [data, setData] = useState({ incidents: [], alerts: [], events: [], coverage: [] })
   const [tab, setTab] = useState('incidents')
   const [message, setMessage] = useState('')
 
   async function load() {
     try {
-      const [incidents, alerts, events] = await Promise.all(['/incidents', '/alerts', '/events'].map(p => api(p)))
-      setData({ incidents, alerts, events })
+      const [incidents, alerts, events, coverage] = await Promise.all(['/incidents', '/alerts', '/events', '/coverage'].map(p => api(p)))
+      setData({ incidents, alerts, events, coverage })
     } catch (e) {
       setMessage(`Cannot reach the API. Check that uvicorn is running. ${e.message}`)
     }
@@ -118,6 +118,17 @@ function App() {
         {tab === 'events' && <Table rows={data.events} empty="No events yet." columns={[
           ['timestamp', 'Time', when], ['host', 'Host'], ['user', 'User'], ['src_ip', 'Source IP'],
           ['outcome', 'Result', v => <Badge kind={v} />]]} />}
+        {tab === 'coverage' && <>
+          <p>MITRE ATT&amp;CK techniques that have a detection rule. Highlighted ones raised an alert.</p>
+          <div className="matrix">{data.coverage.map(c => (
+            <div key={c.rule} className={c.alerts ? 'hit' : ''}>
+              <span>{c.tactic}</span>
+              <b>{c.technique}</b>
+              <code>{c.id}</code>
+              <span>{c.alerts ? `${c.alerts} alert${c.alerts > 1 ? 's' : ''}` : 'No alerts yet'}</span>
+            </div>
+          ))}</div>
+        </>}
       </main>
     </>
   )

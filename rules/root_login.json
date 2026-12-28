@@ -1,2 +1,2 @@
-{"name": "Root SSH Login", "severity": "medium", "mitre": "T1078.003", "event_type": "ssh_login",
+{"name": "Root SSH Login", "severity": "medium", "mitre": "T1078.003", "technique": "Valid Accounts: Local Accounts", "tactic": "Initial Access", "event_type": "ssh_login",
  "outcome": "success", "match": {"user": "root"}, "group_by": "src_ip", "threshold": 1, "window_seconds": 300}

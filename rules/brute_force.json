@@ -1,2 +1,2 @@
-{"name": "SSH Brute Force", "severity": "high", "mitre": "T1110", "event_type": "ssh_login",
+{"name": "SSH Brute Force", "severity": "high", "mitre": "T1110", "technique": "Brute Force", "tactic": "Credential Access", "event_type": "ssh_login",
  "outcome": "failure", "group_by": "src_ip", "threshold": 5, "window_seconds": 300}
