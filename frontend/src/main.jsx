@@ -82,6 +82,16 @@ function App() {
     input.value = ''
   }
 
+  async function demo(method) {
+    try {
+      const r = await api('/simulate', { method })
+      setMessage(method === 'POST' ? `Simulated attack from ${r.src_ip}: ${r.events} events added` : `${r.removed} simulated events removed`)
+      await load()
+    } catch (err) {
+      setMessage(err.message)
+    }
+  }
+
   async function save(id, change) {
     try {
       await api(`/incidents/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) })
@@ -103,7 +113,11 @@ function App() {
     <>
       <div className="top">
         <h1>SentinelX</h1>
-        <label className="upload">Upload log file<input type="file" onChange={upload} /></label>
+        <div className="actions">
+          <button onClick={() => demo('POST')}>Simulate attack</button>
+          <button onClick={() => demo('DELETE')}>Clear simulation</button>
+          <label className="upload">Upload log file<input type="file" onChange={upload} /></label>
+        </div>
       </div>
       <main>
         <p role="status">{message}</p>

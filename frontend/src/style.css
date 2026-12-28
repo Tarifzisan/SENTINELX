@@ -51,3 +51,5 @@ th { color: var(--muted); font-weight: 500; }
 .matrix .hit { border-color: var(--warn); }
 .matrix span { color: var(--muted); }
 .matrix code { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.actions button { cursor: pointer; }

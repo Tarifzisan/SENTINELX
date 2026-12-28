@@ -9,6 +9,7 @@ from .correlate import correlate
 from .engine import detect_all, load_rules
 from .main import FIELDS
 from .parser import parse_line
+from .simulate import attack_events
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "sentinelx.db"
@@ -71,3 +72,16 @@ def get_coverage():
     hits = [a["rule"] for a in get_alerts()]
     return [{"id": r["mitre"], "technique": r["technique"], "tactic": r["tactic"],
              "rule": r["name"], "alerts": hits.count(r["name"])} for r in load_rules()]
+
+@app.post("/simulate")
+def simulate():
+    events = attack_events()
+    with closing(connect()) as db, db:
+        db.executemany(f"INSERT OR IGNORE INTO events VALUES ({','.join('?' * len(FIELDS))})",
+                       [[e[k] for k in FIELDS] for e in events])
+    return {"src_ip": events[0]["src_ip"], "events": len(events)}
+
+@app.delete("/simulate")
+def clear_simulation():
+    with closing(connect()) as db, db:
+        return {"removed": db.execute("DELETE FROM events WHERE source = 'simulation'").rowcount}
