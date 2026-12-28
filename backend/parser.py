@@ -23,3 +23,17 @@ def parse_line(line, now=None):
             "src_ip": a["ip"], "event_type": "ssh_login",
             "outcome": "failure" if a["result"] == "Failed" else "success",
             "raw_log": line}
+
+REPEATED = re.compile(r"^(?P<head>.*?sshd(?:-session)?\[\d+\]: )message repeated (?P<n>\d{1,3}) times: \[ (?P<msg>.*)\]$")
+
+def parse_events(line, now=None):
+    """Like parse_line, but expands syslog "message repeated N times" into N events."""
+    line = line.rstrip("\r\n")
+    r = REPEATED.match(line)
+    if not r:
+        event = parse_line(line, now)
+        return [event] if event else []
+    event = parse_line(r["head"] + r["msg"], now)
+    n = int(r["n"])
+    # The suffix keeps identical repeats from being dropped as duplicates
+    return [{**event, "raw_log": f"{line} [repeat {i}/{n}]"} for i in range(1, n + 1)] if event else []

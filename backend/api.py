@@ -9,7 +9,7 @@ from . import cases
 from .correlate import correlate
 from .engine import detect_all, load_rules
 from .main import FIELDS
-from .parser import parse_line
+from .parser import parse_events
 from .report import build_report
 from .simulate import attack_events
 
@@ -30,7 +30,7 @@ def upload_log(file: UploadFile):
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "File is larger than 5 MB")
     lines = data.decode(errors="replace").split("\n")
-    events = [e for e in map(parse_line, (l.rstrip("\r") for l in lines)) if e]
+    events = [e for line in lines for e in parse_events(line)]
     with closing(connect()) as db, db:
         before = db.total_changes
         db.executemany(f"INSERT OR IGNORE INTO events VALUES ({','.join('?' * len(FIELDS))})",
