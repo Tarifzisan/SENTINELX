@@ -2,6 +2,7 @@ import json, sqlite3
 from contextlib import closing
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, UploadFile
+from .correlate import correlate
 from .engine import detect
 from .main import FIELDS
 from .parser import parse_line
@@ -43,3 +44,10 @@ def get_alerts():
         events = [dict(r) for r in db.execute("SELECT * FROM events")]
     rule = json.loads((ROOT / "rules" / "brute_force.json").read_text())
     return detect(events, rule)
+
+@app.get("/incidents")
+def get_incidents():
+    with closing(connect()) as db:
+        events = [dict(r) for r in db.execute("SELECT * FROM events")]
+    rule = json.loads((ROOT / "rules" / "brute_force.json").read_text())
+    return correlate(events, detect(events, rule))

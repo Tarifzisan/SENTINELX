@@ -20,6 +20,6 @@ def detect(events, rule):
         else:
             active[key] = {"rule": rule["name"], "severity": rule["severity"], "mitre": rule["mitre"],
                            rule["group_by"]: key, "count": len(q),
-                           "first_seen": q[0].isoformat(), "last_seen": e["timestamp"]}
+                           "first_seen": q[0].isoformat(), "triggered_at": e["timestamp"], "last_seen": e["timestamp"]}
             alerts.append(active[key])
     return alerts
