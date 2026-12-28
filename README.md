@@ -1,6 +1,6 @@
 # SentinelX
 
-SOC alert correlation platform. Current features: Linux SSH log parsing, brute-force detection (T1110),
+SOC alert correlation platform. Current features: Linux SSH log parsing, brute-force (T1110), password spraying (T1110.003) and root login detection,
 correlation with a later successful login (T1078), incident status and notes, React dashboard.
 
 ## Setup (Windows PowerShell)
@@ -20,7 +20,7 @@ Dashboard (window 2):
     npm.cmd install
     npm.cmd run dev
 
-Open http://localhost:5173 and upload `sample-logs/attack.log`.
+Open http://localhost:5173 and upload `sample-logs/attack.log` and `sample-logs/spray.log`.
 
 ## Test
 
@@ -28,4 +28,4 @@ Open http://localhost:5173 and upload `sample-logs/attack.log`.
 
 ## Limitations
 
-No authentication (run locally only), SSH logs only, one detection rule.
+No authentication (run locally only), SSH logs only.

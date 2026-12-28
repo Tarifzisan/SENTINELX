@@ -1,4 +1,4 @@
-import json, sqlite3
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from typing import Literal
@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from . import cases
 from .correlate import correlate
-from .engine import detect
+from .engine import detect_all, load_rules
 from .main import FIELDS
 from .parser import parse_line
 
@@ -45,16 +45,14 @@ def get_events(limit: int = Query(100, ge=1, le=1000)):
 def get_alerts():
     with closing(connect()) as db:
         events = [dict(r) for r in db.execute("SELECT * FROM events")]
-    rule = json.loads((ROOT / "rules" / "brute_force.json").read_text())
-    return detect(events, rule)
+    return detect_all(events, load_rules())
 
 @app.get("/incidents")
 def get_incidents():
     with closing(connect()) as db:
         events = [dict(r) for r in db.execute("SELECT * FROM events")]
-    rule = json.loads((ROOT / "rules" / "brute_force.json").read_text())
     with closing(connect()) as db:
-        return cases.attach(db, correlate(events, detect(events, rule)))
+        return cases.attach(db, correlate(events, detect_all(events, load_rules())))
 
 class CaseUpdate(BaseModel):
     status: Literal["Open", "Investigating", "Closed"] | None = None

@@ -27,7 +27,7 @@ function Incident({ item, save }) {
         </select>
       </header>
       <ol className="chain">
-        <li><b>Brute force began</b><span>{when(item.first_seen)}</span><span>{item.failed_attempts} failed logins from {item.src_ip}</span></li>
+        <li><b>Attack began</b><span>{when(item.first_seen)}</span><span>{item.failed_attempts} failed logins from {item.src_ip}</span></li>
         <li className="breach"><b>Attacker logged in</b><span>{when(item.compromised_at)}</span><span>{item.users.join(', ')} on {item.hosts.join(', ')}</span></li>
       </ol>
       <p className="tags">MITRE ATT&amp;CK {item.mitre.map(m => <code key={m}>{m}</code>)}</p>

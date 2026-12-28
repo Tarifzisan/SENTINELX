@@ -1,0 +1,7 @@
+Dec 28 11:00:01 web01 sshd[200]: Failed password for rahim from 192.0.2.77 port 60001 ssh2
+Dec 28 11:00:02 web01 sshd[200]: Failed password for karim from 192.0.2.77 port 60002 ssh2
+Dec 28 11:00:03 web01 sshd[200]: Failed password for sadia from 192.0.2.77 port 60003 ssh2
+Dec 28 11:00:04 web01 sshd[200]: Failed password for nabil from 192.0.2.77 port 60004 ssh2
+Dec 28 11:00:05 web01 sshd[200]: Failed password for tania from 192.0.2.77 port 60005 ssh2
+Dec 28 11:02:00 web01 sshd[201]: Accepted password for tania from 192.0.2.77 port 60010 ssh2
+Dec 28 11:05:00 db01 sshd[202]: Accepted publickey for root from 198.51.100.20 port 60020 ssh2

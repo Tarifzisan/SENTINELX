@@ -28,6 +28,7 @@ article header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
 .badge { display: inline-block; padding: 1px 8px; border-radius: 4px; border: 1px solid; font-weight: 600; text-transform: capitalize; }
 .critical, .failure { color: var(--danger); }
 .high { color: var(--warn); }
+.medium { color: var(--accent); }
 .success { color: var(--ok); }
 .chain { display: grid; grid-template-columns: 1fr 1fr; list-style: none; padding: 0; margin: 20px 0 12px; }
 .chain li { position: relative; display: flex; flex-direction: column; padding-top: 18px; border-top: 2px solid var(--line); }
