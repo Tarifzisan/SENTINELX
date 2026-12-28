@@ -9,7 +9,12 @@ def load_rules():
     return [json.loads(p.read_text()) for p in sorted(RULES.glob("*.json"))]
 
 def detect_all(events, rules):
-    return [alert for rule in rules for alert in detect(events, rule)]
+    """A "fallback" rule stays quiet when another rule already caught the same IP at the same time."""
+    main = [a for r in rules if not r.get("fallback") for a in detect(events, r)]
+    def covered(x):
+        return any(m["outcome"] == x["outcome"] and m["src_ip"] == x["src_ip"]
+                   and m["first_seen"] <= x["last_seen"] and x["first_seen"] <= m["last_seen"] for m in main)
+    return main + [x for r in rules if r.get("fallback") for x in detect(events, r) if not covered(x)]
 
 def detect(events, rule):
     """Sliding window rule. Optional: "match" filters fields, "distinct" counts unique values."""

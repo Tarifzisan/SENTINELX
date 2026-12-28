@@ -1,0 +1,2 @@
+{"name": "SSH Slow Brute Force", "severity": "medium", "mitre": "T1110", "technique": "Brute Force (slow)", "fallback": true, "tactic": "Credential Access", "event_type": "ssh_login",
+ "outcome": "failure", "group_by": "src_ip", "threshold": 10, "window_seconds": 86400}
