@@ -3,12 +3,14 @@ from contextlib import closing
 from pathlib import Path
 from typing import Literal
 from fastapi import FastAPI, HTTPException, Query, UploadFile
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from . import cases
 from .correlate import correlate
 from .engine import detect_all, load_rules
 from .main import FIELDS
 from .parser import parse_line
+from .report import build_report
 from .simulate import attack_events
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,3 +87,14 @@ def simulate():
 def clear_simulation():
     with closing(connect()) as db, db:
         return {"removed": db.execute("DELETE FROM events WHERE source = 'simulation'").rowcount}
+
+@app.get("/incidents/{case_id}/report")
+def incident_report(case_id: str):
+    incident = next((i for i in get_incidents() if i["id"] == case_id), None)
+    if not incident:
+        raise HTTPException(404, "Incident not found")
+    with closing(connect()) as db:
+        events = [dict(r) for r in db.execute("SELECT * FROM events")]
+    name = f"incident-{incident['id']}.html"
+    return HTMLResponse(build_report(incident, events),
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})

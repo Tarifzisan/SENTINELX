@@ -32,6 +32,7 @@ function Incident({ item, save }) {
       </ol>
       <p className="tags">MITRE ATT&amp;CK {item.mitre.map(m => <code key={m}>{m}</code>)}</p>
       <ul className="notes">{item.notes.map((n, i) => <li key={i}><time>{when(n.created)}</time>{n.text}</li>)}</ul>
+      <p><a href={`/api/incidents/${item.id}/report`} download>Download report</a></p>
       <form onSubmit={add}>
         <input value={note} maxLength={2000} aria-label="Analyst note" placeholder="Write what you checked or found" onChange={e => setNote(e.target.value)} />
         <button disabled={!note.trim()}>Add note</button>
@@ -124,7 +125,7 @@ function App() {
         <dl className="stats">{stats.map(([label, n, tone]) => <div key={label} className={n ? tone : ''}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
         <nav>{Object.keys(data).map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</nav>
         {tab === 'incidents' && (data.incidents.length
-          ? data.incidents.map(i => <Incident key={i.id} item={i} save={save} />)
+          ? data.incidents.toSorted((a, b) => b.compromised_at.localeCompare(a.compromised_at)).map(i => <Incident key={i.id} item={i} save={save} />)
           : <p className="empty">No incidents. Upload a log file to check for attacks.</p>)}
         {tab === 'alerts' && <Table rows={data.alerts} empty="No alerts yet." columns={[
           ['severity', 'Severity', v => <Badge kind={v} />], ['rule', 'Rule'], ['src_ip', 'Source IP'],
