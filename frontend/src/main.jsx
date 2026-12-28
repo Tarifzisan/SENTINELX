@@ -4,46 +4,57 @@ import './style.css'
 
 async function api(path, options) {
   const res = await fetch('/api' + path, options)
-  if (!res.ok) throw new Error(`${path} failed (${res.status})`)
+  if (!res.ok) throw new Error(`Request to ${path} failed (${res.status})`)
   return res.json()
 }
 
-function Table({ title, rows, columns, empty }) {
-  return (
-    <section>
-      <h2>{title}</h2>
-      {rows.length === 0 ? <p>{empty}</p> : (
-        <div className="scroll"><table>
-          <thead><tr>{columns.map(c => <th key={c}>{c.replaceAll('_', ' ')}</th>)}</tr></thead>
-          <tbody>{rows.map((r, i) => (
-            <tr key={i}>{columns.map(c => (
-              <td key={c} className={c === 'severity' ? r[c] : ''}>{[].concat(r[c]).join(', ')}</td>
-            ))}</tr>
-          ))}</tbody>
-        </table></div>
-      )}
-    </section>
-  )
-}
+const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const Badge = ({ kind }) => <span className={`badge ${kind.toLowerCase()}`}>{kind}</span>
 
 function Incident({ item, save }) {
   const [note, setNote] = useState('')
+  async function add(e) {
+    e.preventDefault()
+    if (note.trim() && await save(item.id, { note })) setNote('')
+  }
   return (
     <article>
-      <h3><span className="critical">{item.severity}</span> {item.title}</h3>
-      <p>{item.src_ip} → {item.users.join(', ')} on {item.hosts.join(', ')} · {item.mitre.join(', ')} · {item.compromised_at}</p>
-      <label>Status <select value={item.status} onChange={e => save(item.id, { status: e.target.value })}>
-        {['Open', 'Investigating', 'Closed'].map(s => <option key={s}>{s}</option>)}
-      </select></label>
-      <ul>{item.notes.map((n, i) => <li key={i}><small>{n.created}</small> {n.text}</li>)}</ul>
-      <input value={note} maxLength={2000} placeholder="Analyst note" onChange={e => setNote(e.target.value)} />
-      <button disabled={!note.trim()} onClick={async () => { if (await save(item.id, { note })) setNote('') }}>Add note</button>
+      <header>
+        <Badge kind={item.severity} />
+        <h3>{item.title}</h3>
+        <select aria-label="Status" value={item.status} onChange={e => save(item.id, { status: e.target.value })}>
+          {['Open', 'Investigating', 'Closed'].map(s => <option key={s}>{s}</option>)}
+        </select>
+      </header>
+      <ol className="chain">
+        <li><b>Brute force began</b><span>{when(item.first_seen)}</span><span>{item.failed_attempts} failed logins from {item.src_ip}</span></li>
+        <li className="breach"><b>Attacker logged in</b><span>{when(item.compromised_at)}</span><span>{item.users.join(', ')} on {item.hosts.join(', ')}</span></li>
+      </ol>
+      <p className="tags">MITRE ATT&amp;CK {item.mitre.map(m => <code key={m}>{m}</code>)}</p>
+      <ul className="notes">{item.notes.map((n, i) => <li key={i}><time>{when(n.created)}</time>{n.text}</li>)}</ul>
+      <form onSubmit={add}>
+        <input value={note} maxLength={2000} aria-label="Analyst note" placeholder="Write what you checked or found" onChange={e => setNote(e.target.value)} />
+        <button disabled={!note.trim()}>Add note</button>
+      </form>
     </article>
+  )
+}
+
+function Table({ rows, columns, empty }) {
+  if (!rows.length) return <p className="empty">{empty}</p>
+  return (
+    <div className="scroll"><table>
+      <thead><tr>{columns.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => (
+        <tr key={i}>{columns.map(([key, label, show]) => <td key={label}>{show ? show(r[key]) : r[key]}</td>)}</tr>
+      ))}</tbody>
+    </table></div>
   )
 }
 
 function App() {
   const [data, setData] = useState({ incidents: [], alerts: [], events: [] })
+  const [tab, setTab] = useState('incidents')
   const [message, setMessage] = useState('')
 
   async function load() {
@@ -51,7 +62,7 @@ function App() {
       const [incidents, alerts, events] = await Promise.all(['/incidents', '/alerts', '/events'].map(p => api(p)))
       setData({ incidents, alerts, events })
     } catch (e) {
-      setMessage(`Cannot reach the API. Is uvicorn running? ${e.message}`)
+      setMessage(`Cannot reach the API. Check that uvicorn is running. ${e.message}`)
     }
   }
   useEffect(() => { load() }, [])
@@ -63,7 +74,7 @@ function App() {
     body.append('file', input.files[0])
     try {
       const r = await api('/logs', { method: 'POST', body })
-      setMessage(`Parsed ${r.parsed}, newly stored ${r.stored}`)
+      setMessage(`${r.parsed} events read, ${r.stored} new`)
       await load()
     } catch (err) {
       setMessage(err.message)
@@ -82,24 +93,33 @@ function App() {
     }
   }
 
+  const stats = [
+    ['Unresolved incidents', data.incidents.filter(i => i.status !== 'Closed').length, 'danger'],
+    ['Alerts', data.alerts.length, 'warn'],
+    [data.events.length === 100 ? 'Latest events shown' : 'Events', data.events.length, ''],
+  ]
+
   return (
-    <main>
-      <h1>SentinelX</h1>
-      <label>Upload log file <input type="file" onChange={upload} /></label>
-      <p role="status">{message}</p>
-      <div className="cards">
-        {Object.entries(data).map(([name, rows]) => <div key={name}><b>{rows.length}</b>{name}</div>)}
+    <>
+      <div className="top">
+        <h1>SentinelX</h1>
+        <label className="upload">Upload log file<input type="file" onChange={upload} /></label>
       </div>
-      <section>
-        <h2>Incidents</h2>
-        {data.incidents.length === 0 && <p>No incidents</p>}
-        {data.incidents.map(i => <Incident key={i.id} item={i} save={save} />)}
-      </section>
-      <Table title="Alerts" rows={data.alerts} empty="No alerts"
-        columns={['severity', 'rule', 'src_ip', 'count', 'mitre', 'last_seen']} />
-      <Table title="Recent events (latest 100)" rows={data.events} empty="No events yet"
-        columns={['timestamp', 'host', 'user', 'src_ip', 'outcome']} />
-    </main>
+      <main>
+        <p role="status">{message}</p>
+        <dl className="stats">{stats.map(([label, n, tone]) => <div key={label} className={n ? tone : ''}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
+        <nav>{Object.keys(data).map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</nav>
+        {tab === 'incidents' && (data.incidents.length
+          ? data.incidents.map(i => <Incident key={i.id} item={i} save={save} />)
+          : <p className="empty">No incidents. Upload a log file to check for attacks.</p>)}
+        {tab === 'alerts' && <Table rows={data.alerts} empty="No alerts yet." columns={[
+          ['severity', 'Severity', v => <Badge kind={v} />], ['rule', 'Rule'], ['src_ip', 'Source IP'],
+          ['count', 'Attempts'], ['mitre', 'MITRE'], ['last_seen', 'Last seen', when]]} />}
+        {tab === 'events' && <Table rows={data.events} empty="No events yet." columns={[
+          ['timestamp', 'Time', when], ['host', 'Host'], ['user', 'User'], ['src_ip', 'Source IP'],
+          ['outcome', 'Result', v => <Badge kind={v} />]]} />}
+      </main>
+    </>
   )
 }
 
