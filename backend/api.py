@@ -1,7 +1,10 @@
 import json, sqlite3
 from contextlib import closing
 from pathlib import Path
+from typing import Literal
 from fastapi import FastAPI, HTTPException, Query, UploadFile
+from pydantic import BaseModel, Field
+from . import cases
 from .correlate import correlate
 from .engine import detect
 from .main import FIELDS
@@ -50,4 +53,17 @@ def get_incidents():
     with closing(connect()) as db:
         events = [dict(r) for r in db.execute("SELECT * FROM events")]
     rule = json.loads((ROOT / "rules" / "brute_force.json").read_text())
-    return correlate(events, detect(events, rule))
+    with closing(connect()) as db:
+        return cases.attach(db, correlate(events, detect(events, rule)))
+
+class CaseUpdate(BaseModel):
+    status: Literal["Open", "Investigating", "Closed"] | None = None
+    note: str | None = Field(None, max_length=2000)
+
+@app.patch("/incidents/{case_id}")
+def update_incident(case_id: str, change: CaseUpdate):
+    if case_id not in {i["id"] for i in get_incidents()}:
+        raise HTTPException(404, "Incident not found")
+    with closing(connect()) as db, db:
+        cases.update(db, case_id, change.status, change.note)
+    return next(i for i in get_incidents() if i["id"] == case_id)

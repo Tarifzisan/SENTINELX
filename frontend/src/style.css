@@ -10,3 +10,5 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #334155; 
 th { text-transform: capitalize; }
 .critical { color: #f87171; font-weight: 700; }
 .high { color: #fbbf24; font-weight: 700; }
+article { background: #1e293b; border-radius: 8px; padding: 4px 16px 16px; margin-bottom: 12px; }
+article input { width: 60%; margin-right: 8px; }
