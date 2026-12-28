@@ -1,0 +1,45 @@
+import json, sqlite3
+from contextlib import closing
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Query, UploadFile
+from .engine import detect
+from .main import FIELDS
+from .parser import parse_line
+
+ROOT = Path(__file__).resolve().parent.parent
+DB = ROOT / "sentinelx.db"
+MAX_BYTES = 5 * 1024 * 1024
+app = FastAPI(title="SentinelX API")
+
+def connect():
+    db = sqlite3.connect(DB)
+    db.row_factory = sqlite3.Row
+    db.execute(f"CREATE TABLE IF NOT EXISTS events ({','.join(FIELDS)}, UNIQUE(raw_log, timestamp))")
+    return db
+
+@app.post("/logs")
+def upload_log(file: UploadFile):
+    data = file.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "File is larger than 5 MB")
+    lines = data.decode(errors="replace").split("\n")
+    events = [e for e in map(parse_line, (l.rstrip("\r") for l in lines)) if e]
+    with closing(connect()) as db, db:
+        before = db.total_changes
+        db.executemany(f"INSERT OR IGNORE INTO events VALUES ({','.join('?' * len(FIELDS))})",
+                       [[e[k] for k in FIELDS] for e in events])
+        stored = db.total_changes - before
+    return {"parsed": len(events), "stored": stored}
+
+@app.get("/events")
+def get_events(limit: int = Query(100, ge=1, le=1000)):
+    with closing(connect()) as db:
+        rows = db.execute("SELECT * FROM events ORDER BY timestamp DESC LIMIT ?", (limit,))
+        return [dict(r) for r in rows]
+
+@app.get("/alerts")
+def get_alerts():
+    with closing(connect()) as db:
+        events = [dict(r) for r in db.execute("SELECT * FROM events")]
+    rule = json.loads((ROOT / "rules" / "brute_force.json").read_text())
+    return detect(events, rule)
